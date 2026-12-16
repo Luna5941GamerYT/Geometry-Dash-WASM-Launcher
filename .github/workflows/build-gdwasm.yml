@@ -1,4 +1,4 @@
-name: Build Custom GDWASM Bundle
+name: Build Geometry Dash WASM Launcher
 
 on:
   push:
@@ -6,29 +6,38 @@ on:
   workflow_dispatch:
 
 jobs:
-  package:
+  build-launcher:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Setup Emscripten
+      - name: Setup Emscripten (for asset packing)
         uses: mymindstorm/setup-emsdk@v14
         with:
           version: latest
 
-      - name: Pack Resources into gd_web.data
+      - name: Pack custom Resources into gd_web.data (if Resources folder exists)
         run: |
-          python3 $EMSDK/upstream/emscripten/tools/file_packager.py gd_web.data \
-            --preload Resources@/Resources \
-            --js-output=gd_data_loader.js
+          if [ -d "Resources" ]; then
+            python3 $EMSDK/upstream/emscripten/tools/file_packager.py gd_web.data \
+              --preload Resources@/Resources \
+              --js-output=gd_data_loader.js
+          fi
 
-      - name: Bundle into .gdwasm archive
+      - name: Package .gdwasm bundle (if .wasm and .data are present)
         run: |
-          zip -r custom_build.gdwasm gd_web.wasm gd_web.js gd_web.data gd_data_loader.js
+          if [ -f "gd_web.wasm" ] && [ -f "gd_web.data" ]; then
+            zip -r GD_2.2091.gdwasm gd_web.wasm gd_web.data
+          fi
 
-      - name: Upload .gdwasm Artifact
+      - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: custom-gdwasm
-          path: custom_build.gdwasm
+          name: geometry-dash-wasm-launcher
+          path: |
+            index.html
+            coi-serviceworker.js
+            worker.js
+            *.gdwasm
+            *.data
