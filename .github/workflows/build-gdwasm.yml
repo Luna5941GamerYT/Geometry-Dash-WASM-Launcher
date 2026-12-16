@@ -1,0 +1,34 @@
+name: Build Custom GDWASM Bundle
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      - name: Pack Resources into gd_web.data
+        run: |
+          python3 $EMSDK/upstream/emscripten/tools/file_packager.py gd_web.data \
+            --preload Resources@/Resources \
+            --js-output=gd_data_loader.js
+
+      - name: Bundle into .gdwasm archive
+        run: |
+          zip -r custom_build.gdwasm gd_web.wasm gd_web.js gd_web.data gd_data_loader.js
+
+      - name: Upload .gdwasm Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: custom-gdwasm
+          path: custom_build.gdwasm
